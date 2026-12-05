@@ -343,6 +343,7 @@ def build_mici_script(pm: PubMaster, main_layout, script: Script) -> None:
 
   settings_cases: Cases = [
     lambda: scroll_through_cases(toggle_cases),
+    None,  # mads (just open and close)
     None,  # sunnylink (just open and close)
     None,  # models (just open and close)
     lambda: scroll_through_cases(network_cases),

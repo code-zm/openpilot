@@ -7,7 +7,7 @@ See the LICENSE.md file in the root directory for more details.
 from collections.abc import Callable
 import raylib_nb as rl
 
-from opendbc.sunnypilot.car.tesla.values import MadsScreenButtonType, TeslaFlagsSP
+from openpilot.selfdrive.ui.sunnypilot.mads_info import mads_limited_settings
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.sunnypilot.mads.helpers import MadsSteeringModeOnBrake
 from openpilot.system.ui.lib.multilang import tr, tr_noop
@@ -83,25 +83,6 @@ class MadsSettingsLayout(Widget):
   def show_event(self):
     self._scroller.show_event()
 
-  @staticmethod
-  def _mads_limited_settings() -> bool:
-    brand = ""
-    if ui_state.is_offroad():
-      bundle = ui_state.params.get("CarPlatformBundle")
-      if bundle:
-        brand = bundle.get("brand", "")
-    if not brand:
-      brand = ui_state.CP.brand if ui_state.CP is not None else ""
-
-    if brand == "rivian":
-      return True
-    elif brand == "tesla":
-      if ui_state.CP_SP is None or not ui_state.CP_SP.flags & TeslaFlagsSP.HAS_VEHICLE_BUS:
-        return True
-      screen_button = int(ui_state.params.get("TeslaMadsScreenButton", return_default=True))
-      return screen_button == MadsScreenButtonType.OFF
-    return False
-
   def _update_steering_mode_description(self, button_index: int):
     base_desc = tr("Choose how Automatic Lane Centering (ALC) behaves after the brake pedal is manually pressed in sunnypilot.")
     result = base_desc + "<br><br>"
@@ -113,7 +94,7 @@ class MadsSettingsLayout(Widget):
 
   def _update_toggles(self):
     self._update_steering_mode_description(self._steering_mode.action_item.selected_button)
-    if self._mads_limited_settings():
+    if mads_limited_settings():
       ui_state.params.remove("MadsMainCruiseAllowed")
       ui_state.params.put_bool("MadsUnifiedEngagementMode", True)
       ui_state.params.put("MadsSteeringMode", MadsSteeringModeOnBrake.DISENGAGE)

@@ -10,10 +10,11 @@ from openpilot.selfdrive.ui.mici.layouts.settings.device.prime import PrimeScrol
 from openpilot.system.ui.widgets.scroller import NavRawScrollPanel, NavScroller
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton, BigToggle, BigParamControl
-from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigConfirmationDialog
+from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigConfirmationDialog, SettingDescriptionDialog
 from openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog import CabinCameraDialog
 from openpilot.selfdrive.ui.mici.layouts.onboarding import TrainingGuide, TermsPage
 from openpilot.selfdrive.ui.layouts.settings.common import restart_needed_callback
+from openpilot.selfdrive.ui.sunnypilot.calibration_info import calibration_progress, camera_pointing
 from openpilot.system.ui.lib.application import gui_app, MousePos
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.selfdrive.ui.ui_state import device, ui_state
@@ -166,10 +167,19 @@ class DeviceLayoutMici(NavScroller):
       params.remove("LiveDelay")
       params.put_bool("OnroadCycleRequested", True, block=True)
 
-    reset_calibration_btn = EngagedConfirmationButton("reset calibration", "reset", gui_app.texture("icons_mici/settings/device/lkas.png", 122, 64),
-                                                      reset_calibration_callback,
-                                                      description="Mount the device within 4° left or right and 5° up or 9° down. openpilot calibrates " +
-                                                                  "continuously; resetting is rarely needed. Resetting clears learned calibration.")
+    calibration_icon = gui_app.texture("icons_mici/settings/device/lkas.png", 122, 64)
+    self._reset_calibration_btn = EngagedConfirmationButton("reset calibration", "reset", calibration_icon, reset_calibration_callback)
+
+    def show_calibration():
+      # built when opened, so it has the current calibration
+      pointing = camera_pointing()
+      lines = [tr("Mount the device within 4° left or right and 5° up or 9° down."),
+               *([tr("Your device is pointed {}.").format(pointing)] if pointing else []),
+               *calibration_progress(),
+               tr("sunnypilot calibrates continuously; resetting is rarely needed. Resetting clears learned calibration.")]
+      gui_app.push_widget(SettingDescriptionDialog("reset calibration", "\n".join(lines), calibration_icon))
+
+    self._reset_calibration_btn.set_long_press_callback(show_calibration)
 
     reboot_btn = EngagedConfirmationCircleButton("reboot", gui_app.texture("icons_mici/settings/device/reboot.png", 64, 70),
                                                  reboot_callback, exit_on_confirm=False)
@@ -216,7 +226,7 @@ class DeviceLayoutMici(NavScroller):
       cabin_cam_btn,
       terms_btn,
       regulatory_btn,
-      reset_calibration_btn,
+      self._reset_calibration_btn,
       reboot_btn,
       self._power_off_btn,
     ])
